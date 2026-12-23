@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@layer base {
+  button { @apply inline-flex items-center justify-center gap-2 rounded-lg p-2 font-medium cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800; }
+  input, select, .outline-btn { @apply border border-slate-200 rounded-lg px-3 py-2.5 bg-white dark:bg-slate-900 dark:border-slate-700; }
+  svg { width: 18px; height: 18px; }
+  th, td { @apply px-5 py-4 text-left whitespace-nowrap; }
+  label { @apply grid gap-1 font-medium; }
+}
+.panel { @apply rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900; }
+.primary { @apply bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5; }
+.muted { @apply text-slate-500 dark:text-slate-400; }
