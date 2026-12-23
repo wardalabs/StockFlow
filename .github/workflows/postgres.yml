@@ -1,0 +1,26 @@
+name: Test PostgreSQL CRUD
+on:
+  push:
+    branches: [postgres-crud]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm run db
+      - run: npm run test:db
+      - run: npm run test:ui

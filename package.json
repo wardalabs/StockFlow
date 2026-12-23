@@ -6,12 +6,19 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test inventory.test.js"
+    "test": "node --test inventory.test.js tests/validation.test.js",
+    "db": "node server/setup.js && docker compose up -d --wait",
+    "start": "node --env-file-if-exists=.env server/start.js",
+    "local": "npm run db && npm run build && npm start",
+    "test:db": "node --env-file-if-exists=.env --test tests/postgres.test.js",
+    "test:ui": "node --env-file-if-exists=.env --test tests/browser.test.js"
   },
   "dependencies": {
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "lucide-react": "^0.468.0"
+    "lucide-react": "^0.468.0",
+    "express": "^5.1.0",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "@types/react": "^19.1.0",
@@ -19,6 +26,10 @@
     "@tailwindcss/vite": "^4.1.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "playwright-core": "^1.55.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

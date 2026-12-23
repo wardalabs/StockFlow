@@ -1,4 +1,6 @@
 export interface Product {
+  id?: number
+  version?: number
   sku: string
   name: string
   category: string

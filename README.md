@@ -1,31 +1,42 @@
 # StockFlow
 
-A small inventory dashboard built with React, TypeScript, Tailwind CSS and Vite.
+StockFlow is a single-user inventory dashboard built with React, TypeScript, Tailwind CSS, Express and PostgreSQL. Add products, adjust quantities, search by SKU, filter low stock and export the current view as CSV.
 
-## Run locally
+## Run with PostgreSQL on Windows
 
-Install Node.js 24, open a terminal in the folder containing package.json and run
+Install Node.js 24 and start Docker Desktop with Linux containers. Open a terminal in the project folder on the `postgres-crud` branch.
 
 ```sh
 npm install
-npm run dev
+npm run local
 ```
 
-Open the local URL printed by Vite. Run `npm test` for the inventory logic tests and `npm run build` for type checking and a production build.
+Open [StockFlow](http://127.0.0.1:3000). A new database starts empty. Add a product, refresh the page and edit the quantity. A quantity of 1–5 marks the product as low stock. A quantity of zero marks it as out of stock.
 
-## Try it
+The first run generates a local password in the ignored `.env` file, starts PostgreSQL 17 on loopback port 55432, builds the dashboard and starts the API on loopback port 3000. Keep the terminal open. To stop, press Ctrl+C and run `docker compose stop`. Use `npm run local` to restart. Keep your `.env` and Docker volume for future sessions.
 
-- Add a product with a unique SKU. Choose an existing category or type a new one. Categories disappear when their last product is removed or reassigned.
-- Change the quantity to 5 for a low-stock alert or 0 for an out-of-stock alert.
-- Search by product name or SKU, filter by category and status, and export the visible rows as CSV. Dashboard totals always include all products.
-- Reload to see your changes. Data lives in localStorage in this browser only. Clearing site data restores the sample inventory. Prices are in CAD.
+## Use your own PostgreSQL database
 
-## Project files
+Use a fresh project folder without the Docker-generated configuration. Set `DATABASE_URL` in a private `.env` file to the URL of a dedicated PostgreSQL database. The database role must be able to create the products table in the public schema. Run `npm install`, `npm run build`, then `npm start`. The server reads the connection string. Keep it out of Git, Vite client variables and the browser.
 
-- `src/main.tsx` contains the dashboard and product form.
-- `src/inventory.ts` contains the product type, sample data, filters, stock rules and CSV formatting.
-- `src/style.css` contains Tailwind styles.
+## How storage works
 
-## GitHub
+React calls the Express API. Each write is validated on the server and uses parameterized SQL. The product ID stays the same if its SKU changes. A unique constraint prevents duplicate SKUs. The version number prevents an outdated tab from overwriting or deleting a newer record. Reload the list if another tab has changed it.
 
-Upload the extracted project contents with package.json at the repository root. Include package-lock.json after installation. Leave out node_modules and dist.
+| Operation | HTTP request | Body |
+| --- | --- | --- |
+| List | GET /api/products | None |
+| Read | GET /api/products/:id | None |
+| Create | POST /api/products | sku, name, category, price, quantity |
+| Update | PUT /api/products/:id | All product fields and current version |
+| Delete | DELETE /api/products/:id | Current version |
+
+The full-stack app is for local use and has no user accounts. Keep the API private. GitHub Pages serves a separate browser-only demo. Its existing data stays in the browser and is never uploaded. The PostgreSQL app uses browser storage for the theme only. If the API is unavailable the app shows an error.
+
+## Tests
+
+- `npm test` runs inventory and validation tests.
+- `npm run test:db` checks HTTP requests against a running PostgreSQL database.
+- `npm run test:ui` checks the built dashboard with Chrome and PostgreSQL. Run `npm run build` first.
+
+The integration tests use temporary schemas and require permission to create them. Use the local development database. The GitHub test workflow uses a disposable database and does not publish the site.
