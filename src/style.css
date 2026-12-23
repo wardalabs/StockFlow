@@ -196,3 +196,5 @@ form input { width: 100%; min-width: 0; font-weight: 400; }
   .rows .quantity { grid-area: qty; }
   .metrics h2 { flex-wrap: wrap; }
 }
+
+.issue { color: var(--red); background: var(--pink); padding: 10px 12px; margin-top: 12px; border-radius: 8px; }

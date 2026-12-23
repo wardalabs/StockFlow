@@ -1,4 +1,4 @@
-import { useState, useRef, type FormEvent } from 'react'
+import { useState, useRef, useEffect, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Layers, Moon, Sun, Download, Plus, Pencil, Trash2, Search, Package,
@@ -6,6 +6,7 @@ import {
   ArrowUpDown, Headphones, LampDesk, Keyboard, Speaker, Laptop, Mouse
 } from 'lucide-react'
 import { sample, status, visibleProducts, csv, type Product } from './inventory'
+import { api, demo } from './api'
 import './style.css'
 
 const money = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' })
@@ -29,10 +30,36 @@ function exportRows(rows: Product[]) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
+function message(err: unknown) {
+  return err instanceof Error && !(err instanceof TypeError)
+    ? err.message : 'Could not reach StockFlow. Check the server and reload the list.'
+}
+
 function App() {
   const [items, setItems] = useState<Product[]>(() =>
-    JSON.parse(localStorage.getItem('stockflow') ?? 'null') ?? sample
+    demo ? JSON.parse(localStorage.getItem('stockflow') ?? 'null') ?? sample : []
   )
+  const [busy, setBusy] = useState(!demo)
+  const [error, setError] = useState('')
+  const [formError, setFormError] = useState('')
+  const [loaded, setLoaded] = useState(demo)
+
+  async function reload() {
+    setBusy(true)
+    setError('')
+    try {
+      setItems(await api.list())
+      setLoaded(true)
+    } catch (err) {
+      setError(message(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!demo) void reload()
+  }, [])
   const [dark, setDark] = useState(() => localStorage.getItem('stockflow-theme') === 'dark')
   const [grid, setGrid] = useState(false)
   const [menu, setMenu] = useState(false)
@@ -71,27 +98,54 @@ function App() {
   }
 
   function update(next: Product[]) {
-    localStorage.setItem('stockflow', JSON.stringify(next))
+    if (demo) localStorage.setItem('stockflow', JSON.stringify(next))
+    setError('')
     setItems(next)
     browse()
   }
   function openEditor(product?: Product) {
+    setFormError('')
     setEditing(product)
     dialog.current!.showModal()
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy) return
     const data = new FormData(event.currentTarget)
     const field = (key: string) => String(data.get(key)).trim()
     const product = {
       name: field('name'), sku: field('sku').toUpperCase(), category: field('category'),
       price: Number(field('price')), quantity: Number(field('quantity'))
     }
-    if (!product.name || !product.sku || !product.category) return alert('Please complete all fields.')
-    if (items.some(p => p !== editing && p.sku === product.sku)) return alert('This SKU already exists.')
-    update(editing ? items.map(p => p === editing ? product : p) : [product, ...items])
-    dialog.current!.close()
+    if (!product.name || !product.sku || !product.category) return setFormError('Please complete all fields.')
+    if (items.some(p => p !== editing && p.sku === product.sku)) return setFormError('This SKU already exists.')
+
+    setBusy(true)
+    setFormError('')
+    try {
+      let saved: Product = product
+      if (!demo) saved = editing ? await api.edit(editing, product) : await api.add(product)
+      update(editing ? items.map(p => p === editing ? saved : p) : [saved, ...items])
+      dialog.current?.close()
+    } catch (err) {
+      setFormError(message(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove(product: Product) {
+    if (busy || !confirm('Delete ' + product.name + '?')) return
+    setBusy(true)
+    try {
+      if (!demo) await api.remove(product)
+      update(items.filter(item => item !== product))
+    } catch (err) {
+      setError(message(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   function productRow(p: Product) {
@@ -108,10 +162,8 @@ function App() {
       <span className="value" data-label="Value">{money.format(p.price * p.quantity)}</span>
       <span className="badge">{level}</span>
       <div className="actions">
-        <button aria-label={'Edit ' + p.name} title="Edit" onClick={() => openEditor(p)}><Pencil/></button>
-        <button aria-label={'Delete ' + p.name} title="Delete" onClick={() => {
-          if (confirm('Delete ' + p.name + '?')) update(items.filter(item => item !== p))
-        }}><Trash2/></button>
+        <button aria-label={'Edit ' + p.name} title="Edit" disabled={busy} onClick={() => openEditor(p)}><Pencil/></button>
+        <button aria-label={'Delete ' + p.name} title="Delete" disabled={busy} onClick={() => remove(p)}><Trash2/></button>
       </div>
     </article>
   }
@@ -140,7 +192,7 @@ function App() {
           </button>
         )}
       </nav>
-      <div className="storage"><Database/> Saved in this browser</div>
+      <div className="storage"><Database/> <span>{demo ? 'Browser demo' : 'PostgreSQL'}</span></div>
     </aside>
     <main>
       <header>
@@ -162,10 +214,14 @@ function App() {
             <h1>{category || (restock ? 'Needs restock' : 'Products')}</h1>
             <p>{restock ? 'Products with five or fewer units left.' : 'Manage inventory, pricing and availability.'}</p>
           </div>
-          <button className="outline-btn" disabled={!rows.length} onClick={() => exportRows(rows)}><Download/> Export CSV</button>
-          <button className="primary" onClick={() => openEditor()}><Plus/> Add product</button>
+          {!demo && <button className="outline-btn" disabled={busy} onClick={reload}>Reload</button>}
+          <button className="outline-btn" disabled={!rows.length || busy} onClick={() => exportRows(rows)}><Download/> Export CSV</button>
+          <button className="primary" disabled={busy || !loaded} onClick={() => openEditor()}><Plus/> Add product</button>
         </div>
 
+        {error && <p className="issue" role="alert">{error}</p>}
+        {!loaded && busy && <p role="status">Loading products from PostgreSQL…</p>}
+        {loaded && <>
         <div className="metrics" aria-label="All inventory">
           {cards.map(card => <section key={card.title}>
             <h2><card.icon/>{card.title}</h2>
@@ -199,22 +255,24 @@ function App() {
           {rows.map(productRow)}
         </div>
         {!rows.length && <div className="empty">No products found.
-          <button className="outline-btn" onClick={() => browse()}>Clear filters</button>
+          {items.length > 0 ? <button className="outline-btn" onClick={() => browse()}>Clear filters</button>
+            : <p>Use Add product to create your first inventory item.</p>}
         </div>}
         <footer>
           <span aria-live="polite">Showing {rows.length} of {items.length} products</span>
           <span>Low stock · 1–5 units</span>
         </footer>
+        </>}
       </section>
     </main>
-    <dialog ref={dialog} onClose={() => {
+    <dialog ref={dialog} onCancel={e => { if (busy) e.preventDefault() }} onClose={() => {
       dialog.current?.querySelector('form')?.reset()
       setEditing(undefined)
     }}>
       <form key={editing?.sku ?? ''} onSubmit={save}>
         <div className="form-title">
           <h2>{editing ? 'Edit' : 'Add'} product</h2>
-          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()}><X/></button>
+          <button type="button" disabled={busy} aria-label="Close" onClick={() => dialog.current?.close()}><X/></button>
         </div>
         <label>Product name<input name="name" required maxLength={70} defaultValue={editing?.name}/></label>
         <label>SKU<input name="sku" required maxLength={25} defaultValue={editing?.sku}/></label>
@@ -222,7 +280,8 @@ function App() {
         <datalist id="categories">{categories.map(c => <option key={c} value={c}/>)}</datalist>
         <label>Unit price (CAD)<input type="number" name="price" min="0" max="9999999" step="0.01" required defaultValue={editing?.price}/></label>
         <label>Quantity<input type="number" name="quantity" min="0" max="999999" required defaultValue={editing?.quantity}/></label>
-        <button className="primary">Save product</button>
+        {formError && <p className="issue" role="alert">{formError}</p>}
+        <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save product'}</button>
       </form>
     </dialog>
   </div>
