@@ -2,6 +2,11 @@
 
 A small inventory dashboard built with React, TypeScript, Tailwind CSS and Vite.
 
+## View your project
+
+- **[Live website](https://wardalabs.github.io/StockFlow/)** — Uses browser storage.
+- **[PostgreSQL version](https://github.com/wardalabs/StockFlow/archive/refs/heads/postgres-crud.zip)** — Download and extract the ZIP, then follow the [setup instructions](https://github.com/wardalabs/StockFlow/blob/postgres-crud/README.md#run-with-postgresql-on-windows) to run it locally.
+
 ## Run locally
 
 Install Node.js 24, open a terminal in the folder containing package.json and run
