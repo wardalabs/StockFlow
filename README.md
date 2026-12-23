@@ -2,9 +2,10 @@
 
 StockFlow is a single-user inventory dashboard built with React, TypeScript, Tailwind CSS, Express and PostgreSQL. Add products, adjust quantities, search by SKU, filter low stock and export the current view as CSV.
 
-## View StockFlow
+## View your project
 
-**[Open the online demo](https://wardalabs.github.io/StockFlow/)** to try the dashboard immediately. This version stores products in your browser.
+- **[Live website](https://wardalabs.github.io/StockFlow/)** — Uses browser storage.
+- **[PostgreSQL version](https://github.com/wardalabs/StockFlow/archive/refs/heads/postgres-crud.zip)** — Download and extract the ZIP, then follow the [setup instructions](https://github.com/wardalabs/StockFlow/blob/postgres-crud/README.md#run-with-postgresql-on-windows) to run it locally.
 
 **[View the PostgreSQL test runs](https://github.com/wardalabs/StockFlow/actions/workflows/postgres.yml)** to see the API and browser checks. The test database is temporary. To save products in your own PostgreSQL database, follow the steps below.
 
